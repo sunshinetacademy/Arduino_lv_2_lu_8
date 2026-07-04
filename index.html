@@ -1,0 +1,1193 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>المحاضرة 7: محطة الطقس الذكية 🌦</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Fira+Code:wght@400;500&family=VT323&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root { 
+            --primary: #0891b2;
+            --sky: #38bdf8;
+            --sun: #f59e0b;
+            --rain: #3b82f6;
+            --danger: #ef4444;
+            --success: #10b981;
+            --dark: #0c4a6e;
+            --slate: #1e293b;
+        }
+        * { font-family: 'Cairo', sans-serif; box-sizing: border-box; }
+        .code-font { font-family: 'Fira Code', monospace; }
+        .lcd-font { font-family: 'VT323', monospace; }
+        
+        .slide { display: none; min-height: 100vh; padding: 2rem; animation: slideIn 0.5s ease-out; }
+        .slide.active { display: flex; }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .gradient-title { 
+            background: linear-gradient(135deg, #0891b2 0%, #38bdf8 50%, #f59e0b 100%); 
+            -webkit-background-clip: text; 
+            -webkit-text-fill-color: transparent; 
+        }
+        .weather-bg {
+            background: linear-gradient(135deg, #0c4a6e 0%, #0891b2 50%, #38bdf8 100%);
+        }
+        .card { 
+            background: white; 
+            border-radius: 16px; 
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08); 
+            transition: all 0.3s; 
+        }
+        .card:hover { transform: translateY(-5px); box-shadow: 0 10px 30px rgba(0,0,0,0.12); }
+        
+        .code-box {
+            background: #0d1117; 
+            color: #c9d1d9; 
+            border-radius: 12px; 
+            padding: 1.5rem; 
+            overflow-x: auto;
+            border: 1px solid #30363d;
+            font-size: 0.9rem; 
+            line-height: 1.6;
+        }
+        .kw { color: #ff7b72; } 
+        .fn { color: #d2a8ff; } 
+        .num { color: #79c0ff; } 
+        .str { color: #a5d6ff; } 
+        .com { color: #8b949e; } 
+        .type { color: #7ee787; }
+        .inc { color: #ffa657; }
+        
+        .quiz-btn { transition: all 0.2s; cursor: pointer; }
+        .quiz-btn:hover { background: #e0f2fe; transform: translateX(-8px); }
+        .quiz-btn.correct { background: #dcfce7; border-color: #16a34a; }
+        .quiz-btn.wrong { background: #fee2e2; border-color: #dc2626; }
+        .quiz-btn:disabled { cursor: default; opacity: 0.9; }
+        
+        .progress { height: 6px; background: #e2e8f0; position: fixed; top: 0; left: 0; width: 100%; z-index: 50; }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, #0891b2, #f59e0b); transition: width 0.4s ease; }
+        
+        .nav-btn {
+            background: var(--dark); 
+            color: white; 
+            padding: 10px 24px; 
+            border-radius: 50px; 
+            font-weight: bold;
+            transition: all 0.2s; 
+            border: none; 
+            cursor: pointer;
+        }
+        .nav-btn:hover { transform: scale(1.05); background: #1e293b; }
+        .nav-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+        
+        .tag { 
+            display: inline-block; 
+            padding: 4px 12px; 
+            border-radius: 20px; 
+            font-size: 0.85rem; 
+            font-weight: bold; 
+        }
+        .tag-sky { background: #cffafe; color: #155e75; }
+        .tag-sun { background: #fef3c7; color: #92400e; }
+        .tag-rain { background: #dbeafe; color: #1e3a8a; }
+        .tag-star { background: #fef3c7; color: #d97706; border: 2px solid #f59e0b; }
+        .tag-red { background: #fee2e2; color: #991b1b; }
+        
+        /* LCD Simulator */
+        .lcd-screen {
+            background: #4a7c59;
+            border: 8px solid #1a1a1a;
+            border-radius: 8px;
+            padding: 1rem;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.5), 0 4px 15px rgba(0,0,0,0.3);
+            font-family: 'VT323', monospace;
+            color: #1a1a1a;
+            letter-spacing: 2px;
+        }
+        .lcd-line {
+            font-size: 1.8rem;
+            height: 2.2rem;
+            line-height: 2.2rem;
+            display: flex;
+            justify-content: space-between;
+            white-space: pre;
+        }
+        .lcd-backlight {
+            background: linear-gradient(135deg, #86efac 0%, #4ade80 100%);
+        }
+        
+        /* RGB LED Demo */
+        .rgb-led {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            box-shadow: 0 0 30px currentColor;
+            transition: all 0.5s;
+        }
+        
+        /* Weather Station Demo */
+        .weather-station {
+            position: relative;
+            width: 100%;
+            max-width: 700px;
+            height: 350px;
+            background: linear-gradient(to bottom, #7dd3fc 0%, #0891b2 100%);
+            border-radius: 20px;
+            overflow: hidden;
+            border: 4px solid #0c4a6e;
+        }
+        
+        @keyframes rain {
+            0% { transform: translateY(-20px); opacity: 0; }
+            50% { opacity: 1; }
+            100% { transform: translateY(350px); opacity: 0; }
+        }
+        .raindrop {
+            position: absolute;
+            width: 3px;
+            height: 20px;
+            background: linear-gradient(to bottom, transparent, #3b82f6);
+            animation: rain linear infinite;
+        }
+        
+        @keyframes sun-rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .sun-rays {
+            animation: sun-rotate 20s linear infinite;
+            transform-origin: center;
+        }
+        
+        @keyframes snow-fall {
+            0% { transform: translateY(-20px) rotate(0deg); opacity: 0; }
+            50% { opacity: 1; }
+            100% { transform: translateY(350px) rotate(360deg); opacity: 0; }
+        }
+        .snowflake {
+            position: absolute;
+            color: white;
+            animation: snow-fall linear infinite;
+            text-shadow: 0 0 5px white;
+        }
+        
+        .thermometer {
+            position: relative;
+            width: 30px;
+            height: 180px;
+            background: white;
+            border-radius: 15px;
+            border: 3px solid #1e293b;
+            overflow: hidden;
+        }
+        .thermo-fill {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(to top, #ef4444, #f59e0b);
+            transition: height 0.5s;
+        }
+        .thermo-bulb {
+            position: absolute;
+            bottom: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #ef4444;
+            border: 3px solid #1e293b;
+        }
+        
+        .review-item {
+            transition: all 0.3s;
+            border-left: 5px solid;
+        }
+        .review-item:hover { transform: scale(1.03); }
+        
+        .pulse-dot {
+            animation: pulse-dot 2s infinite;
+        }
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.2); }
+        }
+        
+        .floating {
+            animation: floating 3s ease-in-out infinite;
+        }
+        @keyframes floating {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        .meeting-card {
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+            border: 3px solid #f59e0b;
+            border-radius: 16px;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+
+    <!-- Progress Bar -->
+    <div class="progress"><div class="progress-fill" id="progressBar" style="width: 0%"></div></div>
+
+    <!-- Slide 1: العنوان -->
+    <div class="slide weather-bg active items-center justify-center text-white">
+        <div class="text-center max-w-4xl">
+            <div class="mb-6 text-7xl floating">🌦️</div>
+            <h1 class="text-5xl md:text-6xl font-black mb-4">المحاضرة السابعة</h1>
+            <h2 class="text-3xl md:text-4xl font-bold mb-6 text-cyan-200">⭐ مشروع: محطة الطقس الذكية</h2>
+            <p class="text-xl text-slate-100 mb-8">Smart Weather Station — DHT11 + LCD + RGB</p>
+            <div class="card p-6 bg-white/10 backdrop-blur-md border border-white/20 max-w-2xl mx-auto">
+                <p class="text-lg mb-4 text-white">🏆 <b>أول مشروع نجمي</b> في المستوى الثاني</p>
+                <div class="flex justify-center gap-3 flex-wrap">
+                    <span class="tag tag-sun">🌡️ DHT11</span>
+                    <span class="tag tag-sky">📺 LCD</span>
+                    <span class="tag tag-rain">💡 RGB LED</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 2: محضر الاجتماع -->
+    <div class="slide flex-col items-center justify-center">
+        <h2 class="text-3xl font-black text-center mb-6 text-amber-700"><i class="fas fa-users ml-3"></i>محضر اجتماع الخبراء</h2>
+        <div class="meeting-card p-6 max-w-4xl w-full">
+            <div class="grid md:grid-cols-2 gap-4 mb-4">
+                <div class="bg-white p-4 rounded-lg">
+                    <p class="text-xs text-slate-500">📅 التاريخ</p>
+                    <p class="font-bold">3 يوليو 2026</p>
+                </div>
+                <div class="bg-white p-4 rounded-lg">
+                    <p class="text-xs text-slate-500">🎯 الموضوع</p>
+                    <p class="font-bold">تحضير المحاضرة 7</p>
+                </div>
+            </div>
+            <div class="bg-white p-4 rounded-lg mb-4">
+                <h3 class="font-bold text-amber-800 mb-2">📌 قرارات الاجتماع:</h3>
+                <ul class="space-y-2 text-sm text-slate-700">
+                    <li><i class="fas fa-check-circle text-emerald-600 ml-2"></i> المحاضرة دي <b>أول مشروع نجمي ⭐</b> في المستوى الثاني</li>
+                    <li><i class="fas fa-check-circle text-emerald-600 ml-2"></i> تجمع <b>3 مكونات</b> تعلمها الطلبة سابقاً: DHT11 + LCD + RGB</li>
+                    <li><i class="fas fa-check-circle text-emerald-600 ml-2"></i> الهدف: إثبات إن الطالب يقدر <b>يدمج مكونات متعددة</b> في نظام واحد</li>
+                    <li><i class="fas fa-check-circle text-emerald-600 ml-2"></i> المحاضرة دي <b>تمهيد قوي</b> للمشاريع الأكبر (القفل الرقمي ونظام الأمان)</li>
+                </ul>
+            </div>
+            <div class="grid md:grid-cols-3 gap-3">
+                <div class="bg-cyan-100 p-3 rounded-lg text-center">
+                    <p class="text-xs text-cyan-800">المدة</p>
+                    <p class="font-bold text-cyan-900">90 دقيقة</p>
+                </div>
+                <div class="bg-amber-100 p-3 rounded-lg text-center">
+                    <p class="text-xs text-amber-800">الصعوبة</p>
+                    <p class="font-bold text-amber-900">⭐⭐⭐ متوسط</p>
+                </div>
+                <div class="bg-emerald-100 p-3 rounded-lg text-center">
+                    <p class="text-xs text-emerald-800">النوع</p>
+                    <p class="font-bold text-emerald-900">⭐ مشروع</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 3: مراجعة سريعة -->
+    <div class="slide flex-col items-center justify-center">
+        <h2 class="text-4xl font-black text-center mb-8 text-cyan-800"><i class="fas fa-redo ml-3"></i>📚 مراجعة سريعة (المحاضرات 1-6)</h2>
+        <div class="grid md:grid-cols-3 gap-4 max-w-5xl w-full">
+            <div class="review-item card p-4 border-amber-500 bg-amber-50">
+                <div class="flex items-center mb-2">
+                    <span class="bg-amber-500 text-white w-8 h-8 rounded-full flex items-center justify-center font-bold ml-2">1</span>
+                    <h3 class="font-bold text-amber-800">RGB LED</h3>
+                </div>
+                <p class="text-sm text-slate-600">الألوان و PWM و دالة <code class="text-xs bg-white px-1 rounded">map()</code></p>
+            </div>
+            <div class="review-item card p-4 border-blue-500 bg-blue-50">
+                <div class="flex items-center mb-2">
+                    <span class="bg-blue-500 text-white w-8 h-8 rounded-full flex items-center justify-center font-bold ml-2">2</span>
+                    <h3 class="font-bold text-blue-800">Servo Motor</h3>
+                </div>
+                <p class="text-sm text-slate-600">التحكم بالزوايا 0-180°</p>
+            </div>
+            <div class="review-item card p-4 border-emerald-500 bg-emerald-50">
+                <div class="flex items-center mb-2">
+                    <span class="bg-emerald-500 text-white w-8 h-8 rounded-full flex items-center justify-center font-bold ml-2">3</span>
+                    <h3 class="font-bold text-emerald-800">DHT11</h3>
+                </div>
+                <p class="text-sm text-slate-600">قياس الحرارة والرطوبة</p>
+            </div>
+            <div class="review-item card p-4 border-indigo-500 bg-indigo-50">
+                <div class="flex items-center mb-2">
+                    <span class="bg-indigo-500 text-white w-8 h-8 rounded-full flex items-center justify-center font-bold ml-2">4</span>
+                    <h3 class="font-bold text-indigo-800">Water Sensor</h3>
+                </div>
+                <p class="text-sm text-slate-600">حساس الأمطار والمياه</p>
+            </div>
+            <div class="review-item card p-4 border-purple-500 bg-purple-50">
+                <div class="flex items-center mb-2">
+                    <span class="bg-purple-500 text-white w-8 h-8 rounded-full flex items-center justify-center font-bold ml-2">5</span>
+                    <h3 class="font-bold text-purple-800">LCD I2C</h3>
+                </div>
+                <p class="text-sm text-slate-600">شاشة 16×2 بسلكين فقط</p>
+            </div>
+            <div class="review-item card p-4 border-rose-500 bg-rose-50">
+                <div class="flex items-center mb-2">
+                    <span class="bg-rose-500 text-white w-8 h-8 rounded-full flex items-center justify-center font-bold ml-2">⭐</span>
+                    <h3 class="font-bold text-rose-800">اليوم: الدمج!</h3>
+                </div>
+                <p class="text-sm text-slate-600">كل ده مع بعض في نظام واحد</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 4: لماذا هذا المشروع -->
+    <div class="slide flex-col items-center justify-center">
+        <h2 class="text-4xl font-black text-center mb-8 text-cyan-800"><i class="fas fa-lightbulb ml-3 text-amber-500"></i>ليه محطة الطقس؟</h2>
+        <div class="card p-8 max-w-3xl w-full bg-gradient-to-br from-cyan-50 to-sky-50 border-2 border-cyan-200">
+            <p class="text-xl text-slate-700 mb-6 text-center">محطة الطقس = <b>أول نظام حقيقي</b> يجمع بين:</p>
+            <div class="grid grid-cols-3 gap-4 mb-6">
+                <div class="bg-white p-4 rounded-xl text-center border-t-4 border-amber-500">
+                    <div class="text-4xl mb-2">📥</div>
+                    <p class="font-bold text-amber-700">Input</p>
+                    <p class="text-xs text-slate-600">DHT11</p>
+                </div>
+                <div class="bg-white p-4 rounded-xl text-center border-t-4 border-purple-500">
+                    <div class="text-4xl mb-2">🧠</div>
+                    <p class="font-bold text-purple-700">Process</p>
+                    <p class="text-xs text-slate-600">Arduino</p>
+                </div>
+                <div class="bg-white p-4 rounded-xl text-center border-t-4 border-emerald-500">
+                    <div class="text-4xl mb-2">📤</div>
+                    <p class="font-bold text-emerald-700">Output</p>
+                    <p class="text-xs text-slate-600">LCD + RGB</p>
+                </div>
+            </div>
+            <div class="bg-emerald-100 p-4 rounded-xl text-center border border-emerald-300">
+                <p class="text-emerald-800 font-bold">🎯 الطالب هيشوف أول نظام متكامل يصنعه بنفسه!</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 5: النظرية - المكونات -->
+    <div class="slide flex-col items-center justify-center">
+        <h2 class="text-4xl font-black text-center mb-8 text-cyan-800"><i class="fas fa-microchip ml-3"></i>🔧 مكونات المشروع</h2>
+        <div class="grid md:grid-cols-3 gap-5 max-w-5xl w-full">
+            <div class="card p-5 border-t-8 border-amber-500">
+                <div class="text-5xl text-center mb-3">🌡️</div>
+                <h3 class="text-xl font-bold text-amber-800 text-center mb-2">DHT11</h3>
+                <ul class="space-y-2 text-sm text-slate-700">
+                    <li>✓ يقيس <b>الحرارة</b> (0-50°C)</li>
+                    <li>✓ يقيس <b>الرطوبة</b> (20-80%)</li>
+                    <li>✓ إشارة <b>رقمية</b> (Digital)</li>
+                    <li>✓ طرف بيانات واحد</li>
+                </ul>
+            </div>
+            <div class="card p-5 border-t-8 border-purple-500">
+                <div class="text-5xl text-center mb-3">📺</div>
+                <h3 class="text-xl font-bold text-purple-800 text-center mb-2">LCD 16×2 I2C</h3>
+                <ul class="space-y-2 text-sm text-slate-700">
+                    <li>✓ شاشة <b>16 حرف × سطرين</b></li>
+                    <li>✓ بروتوكول <b>I2C</b> (4 أسلاك فقط)</li>
+                    <li>✓ إضاءة خلفية</li>
+                    <li>✓ مكتبة <code>LiquidCrystal_I2C</code></li>
+                </ul>
+            </div>
+            <div class="card p-5 border-t-8 border-rose-500">
+                <div class="text-5xl text-center mb-3">💡</div>
+                <h3 class="text-xl font-bold text-rose-800 text-center mb-2">RGB LED</h3>
+                <ul class="space-y-2 text-sm text-slate-700">
+                    <li>✓ <b>16 مليون لون</b></li>
+                    <li>✓ مؤشر بصري للحرارة</li>
+                    <li>✓ PWM للتحكم بالسطوع</li>
+                    <li>✓ ألوان تعبر عن حالة الطقس</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 6: المفاهيم الجديدة -->
+    <div class="slide flex-col items-center justify-center">
+        <h2 class="text-4xl font-black text-center mb-8 text-cyan-800"><i class="fas fa-brain ml-3 text-purple-600"></i>🧠 المفاهيم الجديدة</h2>
+        <div class="grid md:grid-cols-2 gap-5 max-w-4xl w-full">
+            <div class="card p-5 border-r-8 border-amber-500">
+                <h3 class="text-xl font-bold mb-3 text-amber-800">1️⃣ دمج المكتبات</h3>
+                <div class="code-box text-xs mb-2">
+<pre><code><span class="inc">#include</span> <span class="str">&lt;DHT.h&gt;</span>
+<span class="inc">#include</span> <span class="str">&lt;Wire.h&gt;</span>
+<span class="inc">#include</span> <span class="str">&lt;LiquidCrystal_I2C.h&gt;</span></code></pre>
+                </div>
+                <p class="text-sm text-slate-600">استخدام <b>3 مكتبات</b> في نفس المشروع</p>
+            </div>
+            <div class="card p-5 border-r-8 border-emerald-500">
+                <h3 class="text-xl font-bold mb-3 text-emerald-800">2️⃣ منطق متعدد الشروط</h3>
+                <div class="code-box text-xs mb-2">
+<pre><code><span class="kw">if</span> (t &lt; <span class="num">15</span>) <span class="com">// بارد</span>
+<span class="kw">else if</span> (t &lt; <span class="num">25</span>) <span class="com">// معتدل</span>
+<span class="kw">else</span> <span class="com">// حار</span></code></pre>
+                </div>
+                <p class="text-sm text-slate-600">اتخاذ قرارات ذكية حسب البيانات</p>
+            </div>
+            <div class="card p-5 border-r-8 border-blue-500">
+                <h3 class="text-xl font-bold mb-3 text-blue-800">3️⃣ تنسيق العرض</h3>
+                <div class="code-box text-xs mb-2">
+<pre><code>lcd.<span class="fn">setCursor</span>(<span class="num">0</span>,<span class="num">0</span>);
+lcd.<span class="fn">print</span>(<span class="str">"T:"</span>); lcd.<span class="fn">print</span>(t);
+lcd.<span class="fn">print</span>(<span class="str">"C"</span>);</code></pre>
+                </div>
+                <p class="text-sm text-slate-600">عرض بيانات منظمة على الشاشة</p>
+            </div>
+            <div class="card p-5 border-r-8 border-purple-500">
+                <h3 class="text-xl font-bold mb-3 text-purple-800">4️⃣ مؤشرات بصرية</h3>
+                <div class="flex justify-around items-center">
+                    <div class="rgb-led" style="background: #3b82f6; color: #3b82f6;"></div>
+                    <div class="rgb-led" style="background: #10b981; color: #10b981;"></div>
+                    <div class="rgb-led" style="background: #ef4444; color: #ef4444;"></div>
+                </div>
+                <p class="text-sm text-slate-600 mt-3 text-center">اللون يعكس حالة الطقس</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 7: التطبيقات -->
+    <div class="slide flex-col items-center justify-center">
+        <h2 class="text-4xl font-black text-center mb-8 text-cyan-800"><i class="fas fa-globe ml-3"></i>🌍 فين بنشوف محطات الطقس؟</h2>
+        <div class="grid grid-cols-2 md:grid-cols-3 gap-4 max-w-5xl w-full">
+            <div class="card p-4 text-center border-t-4 border-amber-500">
+                <div class="text-4xl mb-2">🌾</div>
+                <h3 class="font-bold text-amber-800 text-sm">الزراعة</h3>
+                <p class="text-xs text-slate-600">الصوب الزراعية</p>
+            </div>
+            <div class="card p-4 text-center border-t-4 border-blue-500">
+                <div class="text-4xl mb-2">✈️</div>
+                <h3 class="font-bold text-blue-800 text-sm">المطارات</h3>
+                <p class="text-xs text-slate-600">حالة الطقس للطيران</p>
+            </div>
+            <div class="card p-4 text-center border-t-4 border-emerald-500">
+                <div class="text-4xl mb-2">🏠</div>
+                <h3 class="font-bold text-emerald-800 text-sm">المنازل الذكية</h3>
+                <p class="text-xs text-slate-600">التكييف التلقائي</p>
+            </div>
+            <div class="card p-4 text-center border-t-4 border-purple-500">
+                <div class="text-4xl mb-2">📱</div>
+                <h3 class="font-bold text-purple-800 text-sm">تطبيقات الموبايل</h3>
+                <p class="text-xs text-slate-600">توقعات الطقس</p>
+            </div>
+            <div class="card p-4 text-center border-t-4 border-red-500">
+                <div class="text-4xl mb-2">🚢</div>
+                <h3 class="font-bold text-red-800 text-sm">الملاحة البحرية</h3>
+                <p class="text-xs text-slate-600">حالة البحر</p>
+            </div>
+            <div class="card p-4 text-center border-t-4 border-pink-500">
+                <div class="text-4xl mb-2">🏥</div>
+                <h3 class="font-bold text-pink-800 text-sm">المستشفيات</h3>
+                <p class="text-xs text-slate-600">مراقبة الغرف</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 8: التوصيل الكامل -->
+    <div class="slide flex-col items-center justify-center">
+        <h2 class="text-4xl font-black text-center mb-6 text-cyan-800"><i class="fas fa-project-diagram ml-3"></i>🔌 مخطط التوصيل الكامل</h2>
+        <div class="card p-4 max-w-4xl w-full">
+            <svg viewBox="0 0 800 400" class="w-full">
+                <!-- Arduino Board -->
+                <rect x="300" y="120" width="200" height="160" fill="#0891b2" rx="8" stroke="#0c4a6e" stroke-width="3"/>
+                <text x="400" y="200" text-anchor="middle" fill="white" font-size="20" font-weight="bold">ARDUINO UNO</text>
+                <text x="400" y="225" text-anchor="middle" fill="#cffafe" font-size="12">المعالج المركزي</text>
+                
+                <!-- DHT11 -->
+                <rect x="50" y="60" width="120" height="80" fill="#f59e0b" rx="8" stroke="#92400e" stroke-width="2"/>
+                <text x="110" y="95" text-anchor="middle" fill="white" font-size="14" font-weight="bold">DHT11</text>
+                <text x="110" y="115" text-anchor="middle" fill="#fef3c7" font-size="10">🌡️ حرارة + رطوبة</text>
+                
+                <!-- LCD -->
+                <rect x="630" y="60" width="120" height="80" fill="#a855f7" rx="8" stroke="#6b21a8" stroke-width="2"/>
+                <text x="690" y="95" text-anchor="middle" fill="white" font-size="14" font-weight="bold">LCD I2C</text>
+                <text x="690" y="115" text-anchor="middle" fill="#f3e8ff" font-size="10">📺 شاشة 16×2</text>
+                
+                <!-- RGB -->
+                <rect x="50" y="260" width="120" height="80" fill="#ec4899" rx="8" stroke="#9f1239" stroke-width="2"/>
+                <text x="110" y="295" text-anchor="middle" fill="white" font-size="14" font-weight="bold">RGB LED</text>
+                <text x="110" y="315" text-anchor="middle" fill="#fce7f3" font-size="10">💡 مؤشر الألوان</text>
+                
+                <!-- Power -->
+                <rect x="630" y="260" width="120" height="80" fill="#10b981" rx="8" stroke="#065f46" stroke-width="2"/>
+                <text x="690" y="295" text-anchor="middle" fill="white" font-size="14" font-weight="bold">Power</text>
+                <text x="690" y="315" text-anchor="middle" fill="#d1fae5" font-size="10">⚡ 5V + GND</text>
+                
+                <!-- Connection Lines -->
+                <line x1="170" y1="100" x2="300" y2="160" stroke="#f59e0b" stroke-width="3" stroke-dasharray="5,3"/>
+                <line x1="630" y1="100" x2="500" y2="160" stroke="#a855f7" stroke-width="3" stroke-dasharray="5,3"/>
+                <line x1="170" y1="300" x2="300" y2="240" stroke="#ec4899" stroke-width="3" stroke-dasharray="5,3"/>
+                <line x1="630" y1="300" x2="500" y2="240" stroke="#10b981" stroke-width="3" stroke-dasharray="5,3"/>
+                
+                <!-- Labels -->
+                <text x="235" y="125" fill="#92400e" font-size="11" font-weight="bold">Pin 2</text>
+                <text x="555" y="125" fill="#6b21a8" font-size="11" font-weight="bold">A4/A5</text>
+                <text x="235" y="265" fill="#9f1239" font-size="11" font-weight="bold">Pins 9,10,11</text>
+                <text x="555" y="265" fill="#065f46" font-size="11" font-weight="bold">5V/GND</text>
+            </svg>
+        </div>
+    </div>
+
+    <!-- Slide 9: جدول التوصيلات -->
+    <div class="slide flex-col items-center justify-center">
+        <h2 class="text-3xl font-black text-center mb-6 text-cyan-800"><i class="fas fa-table ml-2"></i>📋 جداول التوصيلات التفصيلية</h2>
+        <div class="grid md:grid-cols-3 gap-4 max-w-5xl w-full">
+            <div class="card p-4 border-t-8 border-amber-500">
+                <h3 class="text-lg font-bold text-amber-800 mb-3">🌡️ DHT11</h3>
+                <div class="space-y-2 text-sm">
+                    <div class="flex justify-between bg-red-50 p-2 rounded"><span>VCC</span><span class="font-bold">5V</span></div>
+                    <div class="flex justify-between bg-gray-100 p-2 rounded"><span>GND</span><span class="font-bold">GND</span></div>
+                    <div class="flex justify-between bg-amber-50 p-2 rounded"><span>DATA</span><span class="font-bold">Pin 2</span></div>
+                </div>
+            </div>
+            <div class="card p-4 border-t-8 border-purple-500">
+                <h3 class="text-lg font-bold text-purple-800 mb-3">📺 LCD I2C</h3>
+                <div class="space-y-2 text-sm">
+                    <div class="flex justify-between bg-red-50 p-2 rounded"><span>VCC</span><span class="font-bold">5V</span></div>
+                    <div class="flex justify-between bg-gray-100 p-2 rounded"><span>GND</span><span class="font-bold">GND</span></div>
+                    <div class="flex justify-between bg-blue-50 p-2 rounded"><span>SDA</span><span class="font-bold">A4</span></div>
+                    <div class="flex justify-between bg-indigo-50 p-2 rounded"><span>SCL</span><span class="font-bold">A5</span></div>
+                </div>
+            </div>
+            <div class="card p-4 border-t-8 border-rose-500">
+                <h3 class="text-lg font-bold text-rose-800 mb-3">💡 RGB LED</h3>
+                <div class="space-y-2 text-sm">
+                    <div class="flex justify-between bg-red-50 p-2 rounded"><span>R</span><span class="font-bold">Pin 9 ~</span></div>
+                    <div class="flex justify-between bg-green-50 p-2 rounded"><span>G</span><span class="font-bold">Pin 10 ~</span></div>
+                    <div class="flex justify-between bg-blue-50 p-2 rounded"><span>B</span><span class="font-bold">Pin 11 ~</span></div>
+                    <div class="flex justify-between bg-gray-100 p-2 rounded"><span>GND</span><span class="font-bold">GND</span></div>
+                </div>
+            </div>
+        </div>
+        <div class="mt-4 card p-3 max-w-3xl w-full bg-amber-50 border border-amber-300 text-center">
+            <p class="text-amber-800 text-sm"><i class="fas fa-exclamation-triangle ml-2"></i><b>مهم:</b> تأكد أن أرجل RGB متصلة بمسامير <code>~PWM</code> (9, 10, 11)</p>
+        </div>
+    </div>
+
+    <!-- Slide 10: الكود الأول - Test DHT11 -->
+    <div class="slide flex-col items-center justify-center">
+        <h2 class="text-3xl font-black text-center mb-6 text-cyan-800"><i class="fas fa-vial ml-2 text-amber-500"></i>🧪 الكود 1: اختبار DHT11</h2>
+        <div class="code-box max-w-3xl w-full mb-4">
+<pre><code><span class="inc">#include</span> <span class="str">&lt;DHT.h&gt;</span>
+
+<span class="com">#define DHTPIN 2</span>
+<span class="com">#define DHTTYPE DHT11</span>
+
+<span class="type">DHT</span> dht(DHTPIN, DHTTYPE);
+
+<span class="kw">void</span> <span class="fn">setup</span>() {
+  <span class="fn">Serial</span>.<span class="fn">begin</span>(<span class="num">9600</span>);
+  dht.<span class="fn">begin</span>();
+  <span class="fn">Serial</span>.<span class="fn">println</span>(<span class="str">"DHT11 Test Started"</span>);
+}
+
+<span class="kw">void</span> <span class="fn">loop</span>() {
+  <span class="type">float</span> t = dht.<span class="fn">readTemperature</span>();
+  <span class="type">float</span> h = dht.<span class="fn">readHumidity</span>();
+  
+  <span class="kw">if</span> (<span class="fn">isnan</span>(t) || <span class="fn">isnan</span>(h)) {
+    <span class="fn">Serial</span>.<span class="fn">println</span>(<span class="str">"Error reading!"</span>);
+    <span class="kw">return</span>;
+  }
+  
+  <span class="fn">Serial</span>.<span class="fn">print</span>(<span class="str">"Temp: "</span>); <span class="fn">Serial</span>.<span class="fn">print</span>(t);
+  <span class="fn">Serial</span>.<span class="fn">print</span>(<span class="str">"°C | Hum: "</span>); <span class="fn">Serial</span>.<span class="fn">print</span>(h);
+  <span class="fn">Serial</span>.<span class="fn">println</span>(<span class="str">"%"</span>);
+  
+  <span class="fn">delay</span>(<span class="num">2000</span>);
+}</code></pre>
+        </div>
+        <div class="grid md:grid-cols-2 gap-3 max-w-3xl w-full">
+            <div class="card p-3 bg-emerald-50 border border-emerald-200">
+                <p class="text-sm text-emerald-800"><i class="fas fa-check-circle ml-2"></i><b>الهدف:</b> التأكد من عمل الحساس</p>
+            </div>
+            <div class="card p-3 bg-blue-50 border border-blue-200">
+                <p class="text-sm text-blue-800"><i class="fas fa-desktop ml-2"></i><b>افتح:</b> Serial Monitor (9600)</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 11: الكود الثاني - Test LCD -->
+    <div class="slide flex-col items-center justify-center">
+        <h2 class="text-3xl font-black text-center mb-6 text-cyan-800"><i class="fas fa-vial ml-2 text-purple-500"></i>🧪 الكود 2: اختبار LCD</h2>
+        <div class="code-box max-w-3xl w-full mb-4">
+<pre><code><span class="inc">#include</span> <span class="str">&lt;Wire.h&gt;</span>
+<span class="inc">#include</span> <span class="str">&lt;LiquidCrystal_I2C.h&gt;</span>
+
+<span class="type">LiquidCrystal_I2C</span> lcd(<span class="num">0x27</span>, <span class="num">16</span>, <span class="num">2</span>);
+
+<span class="kw">void</span> <span class="fn">setup</span>() {
+  lcd.<span class="fn">init</span>();
+  lcd.<span class="fn">backlight</span>();
+  
+  lcd.<span class="fn">setCursor</span>(<span class="num">0</span>, <span class="num">0</span>);
+  lcd.<span class="fn">print</span>(<span class="str">"Weather Station"</span>);
+  
+  lcd.<span class="fn">setCursor</span>(<span class="num">0</span>, <span class="num">1</span>);
+  lcd.<span class="fn">print</span>(<span class="str">"Ready!"</span>);
+}
+
+<span class="kw">void</span> <span class="fn">loop</span>() {
+  <span class="com">// Test only</span>
+}</code></pre>
+        </div>
+        <div class="card p-4 max-w-3xl w-full">
+            <div class="lcd-screen lcd-backlight max-w-md mx-auto">
+                <div class="lcd-line justify-center">Weather Station</div>
+                <div class="lcd-line justify-center">Ready!         </div>
+            </div>
+            <p class="text-center text-slate-600 text-sm mt-3">💡 لو مفيش ظهور، جرب العنوان <code class="bg-slate-100 px-2 py-1 rounded">0x3F</code></p>
+        </div>
+    </div>
+
+    <!-- Slide 12: الكود الشامل -->
+    <div class="slide flex-col items-center justify-center">
+        <h2 class="text-3xl font-black text-center mb-6 text-cyan-800"><i class="fas fa-rocket ml-2 text-emerald-600"></i>🚀 الكود الشامل للمشروع</h2>
+        <div class="code-box max-w-4xl w-full text-sm">
+<pre><code><span class="com">// 🌦 Smart Weather Station</span>
+<span class="com">// DHT11 + LCD + RGB LED</span>
+
+<span class="inc">#include</span> <span class="str">&lt;DHT.h&gt;</span>
+<span class="inc">#include</span> <span class="str">&lt;Wire.h&gt;</span>
+<span class="inc">#include</span> <span class="str">&lt;LiquidCrystal_I2C.h&gt;</span>
+
+<span class="com">// إعداد الحساس</span>
+<span class="com">#define DHTPIN 2</span>
+<span class="com">#define DHTTYPE DHT11</span>
+<span class="type">DHT</span> dht(DHTPIN, DHTTYPE);
+
+<span class="com">// إعداد الشاشة</span>
+<span class="type">LiquidCrystal_I2C</span> lcd(<span class="num">0x27</span>, <span class="num">16</span>, <span class="num">2</span>);
+
+<span class="com">// إعداد RGB</span>
+<span class="com">#define RED_PIN 9</span>
+<span class="com">#define GREEN_PIN 10</span>
+<span class="com">#define BLUE_PIN 11</span>
+
+<span class="kw">void</span> <span class="fn">setup</span>() {
+  <span class="fn">Serial</span>.<span class="fn">begin</span>(<span class="num">9600</span>);
+  dht.<span class="fn">begin</span>();
+  lcd.<span class="fn">init</span>();
+  lcd.<span class="fn">backlight</span>();
+  
+  <span class="fn">pinMode</span>(RED_PIN, <span class="kw">OUTPUT</span>);
+  <span class="fn">pinMode</span>(GREEN_PIN, <span class="kw">OUTPUT</span>);
+  <span class="fn">pinMode</span>(BLUE_PIN, <span class="kw">OUTPUT</span>);
+  
+  <span class="com">// رسالة ترحيب</span>
+  lcd.<span class="fn">setCursor</span>(<span class="num">0</span>,<span class="num">0</span>);
+  lcd.<span class="fn">print</span>(<span class="str">"Smart Weather"</span>);
+  lcd.<span class="fn">setCursor</span>(<span class="num">0</span>,<span class="num">1</span>);
+  lcd.<span class="fn">print</span>(<span class="str">"Station..."</span>);
+  <span class="fn">delay</span>(<span class="num">2000</span>);
+  lcd.<span class="fn">clear</span>();
+}
+
+<span class="kw">void</span> <span class="fn">loop</span>() {
+  <span class="type">float</span> t = dht.<span class="fn">readTemperature</span>();
+  <span class="type">float</span> h = dht.<span class="fn">readHumidity</span>();
+  
+  <span class="kw">if</span> (<span class="fn">isnan</span>(t) || <span class="fn">isnan</span>(h)) <span class="kw">return</span>;
+  
+  <span class="com">// العرض على الشاشة</span>
+  lcd.<span class="fn">setCursor</span>(<span class="num">0</span>,<span class="num">0</span>);
+  lcd.<span class="fn">print</span>(<span class="str">"Temp: "</span>); lcd.<span class="fn">print</span>(t); lcd.<span class="fn">print</span>(<span class="str">" C  "</span>);
+  
+  lcd.<span class="fn">setCursor</span>(<span class="num">0</span>,<span class="num">1</span>);
+  lcd.<span class="fn">print</span>(<span class="str">"Hum:  "</span>); lcd.<span class="fn">print</span>(h); lcd.<span class="fn">print</span>(<span class="str">" %  "</span>);
+  
+  <span class="com">// مؤشر الألوان حسب الحرارة</span>
+  <span class="kw">if</span> (t &lt; <span class="num">15</span>) {
+    <span class="fn">setColor</span>(<span class="num">0</span>, <span class="num">0</span>, <span class="num">255</span>); <span class="com">// أزرق = بارد ❄️</span>
+  } <span class="kw">else if</span> (t &lt; <span class="num">25</span>) {
+    <span class="fn">setColor</span>(<span class="num">0</span>, <span class="num">255</span>, <span class="num">0</span>); <span class="com">// أخضر = معتدل 🌿</span>
+  } <span class="kw">else if</span> (t &lt; <span class="num">35</span>) {
+    <span class="fn">setColor</span>(<span class="num">255</span>, <span class="num">165</span>, <span class="num">0</span>); <span class="com">// برتقالي = دافئ 🌤</span>
+  } <span class="kw">else</span> {
+    <span class="fn">setColor</span>(<span class="num">255</span>, <span class="num">0</span>, <span class="num">0</span>); <span class="com">// أحمر = حار 🔥</span>
+  }
+  
+  <span class="fn">delay</span>(<span class="num">2000</span>);
+}
+
+<span class="kw">void</span> <span class="fn">setColor</span>(<span class="type">int</span> r, <span class="type">int</span> g, <span class="type">int</span> b) {
+  <span class="fn">analogWrite</span>(RED_PIN, r);
+  <span class="fn">analogWrite</span>(GREEN_PIN, g);
+  <span class="fn">analogWrite</span>(BLUE_PIN, b);
+}</code></pre>
+        </div>
+    </div>
+
+    <!-- Slide 13: شرح الكود -->
+    <div class="slide flex-col items-center justify-center">
+        <h2 class="text-3xl font-black text-center mb-6 text-cyan-800"><i class="fas fa-search-plus ml-2 text-purple-600"></i>🔍 شرح الكود سطر بسطر</h2>
+        <div class="space-y-3 max-w-4xl w-full">
+            <div class="card p-4 border-r-8 border-amber-500">
+                <h3 class="font-bold text-amber-800 mb-1">1️⃣ قراءة البيانات من DHT11</h3>
+                <code class="code-font text-xs bg-slate-800 text-green-400 px-2 py-1 rounded">float t = dht.readTemperature();</code>
+                <p class="text-sm text-slate-600 mt-1">نقرأ الحرارة والرطوبة كل ثانيتين</p>
+            </div>
+            <div class="card p-4 border-r-8 border-purple-500">
+                <h3 class="font-bold text-purple-800 mb-1">2️⃣ التحقق من صحة البيانات</h3>
+                <code class="code-font text-xs bg-slate-800 text-green-400 px-2 py-1 rounded">if (isnan(t) || isnan(h)) return;</code>
+                <p class="text-sm text-slate-600 mt-1">لو البيانات مش صحيحة، نتجاهل هذه القراءة</p>
+            </div>
+            <div class="card p-4 border-r-8 border-blue-500">
+                <h3 class="font-bold text-blue-800 mb-1">3️⃣ العرض على LCD</h3>
+                <code class="code-font text-xs bg-slate-800 text-green-400 px-2 py-1 rounded">lcd.setCursor(0,0); lcd.print("Temp: ");</code>
+                <p class="text-sm text-slate-600 mt-1">نضع المؤشر و نطبع القيم بشكل منظم</p>
+            </div>
+            <div class="card p-4 border-r-8 border-rose-500">
+                <h3 class="font-bold text-rose-800 mb-1">4️⃣ مؤشر الألوان الذكي</h3>
+                <code class="code-font text-xs bg-slate-800 text-green-400 px-2 py-1 rounded">if (t &lt; 15) setColor(0, 0, 255);</code>
+                <p class="text-sm text-slate-600 mt-1">اللون يتغير حسب درجة الحرارة</p>
+            </div>
+            <div class="card p-4 border-r-8 border-emerald-500">
+                <h3 class="font-bold text-emerald-800 mb-1">5️⃣ دالة setColor المساعدة</h3>
+                <code class="code-font text-xs bg-slate-800 text-green-400 px-2 py-1 rounded">analogWrite(RED_PIN, r);</code>
+                <p class="text-sm text-slate-600 mt-1">نستخدم PWM للتحكم في شدة كل لون</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 14: محاكاة تفاعلية -->
+    <div class="slide flex-col items-center justify-center">
+        <h2 class="text-3xl font-black text-center mb-6 text-cyan-800"><i class="fas fa-gamepad ml-2 text-amber-500"></i>🎮 محاكاة حية: جرب المحطة!</h2>
+        <div class="card p-6 max-w-4xl w-full">
+            <div class="grid md:grid-cols-2 gap-4 mb-4">
+                <!-- Control -->
+                <div>
+                    <label class="block font-bold text-slate-700 mb-2">🌡️ الحرارة (0-50°C):</label>
+                    <input type="range" min="0" max="50" value="22" class="w-full h-3 rounded-lg appearance-none cursor-pointer" style="background: linear-gradient(to right, #3b82f6, #10b981, #f59e0b, #ef4444);" id="tempSlider" oninput="updateStation()">
+                    <div class="text-center text-3xl font-black mt-2" id="tempValue">22°C</div>
+                    
+                    <label class="block font-bold text-slate-700 mb-2 mt-4">💧 الرطوبة (0-100%):</label>
+                    <input type="range" min="0" max="100" value="55" class="w-full h-3 bg-blue-300 rounded-lg appearance-none cursor-pointer" id="humSlider" oninput="updateStation()">
+                    <div class="text-center text-2xl font-bold mt-2 text-blue-700" id="humValue">55%</div>
+                </div>
+                
+                <!-- Display -->
+                <div>
+                    <div class="lcd-screen lcd-backlight mb-3">
+                        <div class="lcd-line" id="lcd1">Temp: 22.0 C  </div>
+                        <div class="lcd-line" id="lcd2">Hum:  55.0 %  </div>
+                    </div>
+                    <div class="flex items-center justify-center gap-4">
+                        <span class="text-sm text-slate-600">المؤشر:</span>
+                        <div class="rgb-led" id="rgbLed" style="background: #10b981; color: #10b981;"></div>
+                        <span class="text-lg font-bold" id="statusText">🌿 معتدل</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Visual Scene -->
+            <div class="weather-station mt-4">
+                <div id="weatherScene"></div>
+                <!-- Sun/Moon -->
+                <div id="sunIcon" style="position: absolute; top: 30px; right: 50px;">
+                    <svg width="60" height="60" viewBox="0 0 60 60">
+                        <g class="sun-rays">
+                            <line x1="30" y1="5" x2="30" y2="15" stroke="#f59e0b" stroke-width="3"/>
+                            <line x1="30" y1="45" x2="30" y2="55" stroke="#f59e0b" stroke-width="3"/>
+                            <line x1="5" y1="30" x2="15" y2="30" stroke="#f59e0b" stroke-width="3"/>
+                            <line x1="45" y1="30" x2="55" y2="30" stroke="#f59e0b" stroke-width="3"/>
+                            <line x1="12" y1="12" x2="18" y2="18" stroke="#f59e0b" stroke-width="3"/>
+                            <line x1="48" y1="12" x2="42" y2="18" stroke="#f59e0b" stroke-width="3"/>
+                            <line x1="12" y1="48" x2="18" y2="42" stroke="#f59e0b" stroke-width="3"/>
+                            <line x1="48" y1="48" x2="42" y2="42" stroke="#f59e0b" stroke-width="3"/>
+                        </g>
+                        <circle cx="30" cy="30" r="12" fill="#fbbf24"/>
+                    </svg>
+                </div>
+                <!-- Thermometer -->
+                <div style="position: absolute; left: 30px; top: 60px;">
+                    <div class="thermometer">
+                        <div class="thermo-fill" id="thermoFill" style="height: 44%;"></div>
+                    </div>
+                    <div class="thermo-bulb"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 15: تطوير 1 - مؤشر تدرجي -->
+    <div class="slide flex-col items-center justify-center">
+        <h2 class="text-3xl font-black text-center mb-6 text-amber-700"><i class="fas fa-palette ml-2"></i>💡 تطوير 1: مؤشر تدرجي للألوان</h2>
+        <div class="card p-6 max-w-4xl w-full mb-4 bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200">
+            <p class="text-lg mb-4 text-slate-700">🎨 بدل 4 ألوان ثابتة، نستخدم <b>ألوان متدرجة</b> حسب الحرارة:</p>
+            <div class="code-box text-sm">
+<pre><code><span class="kw">void</span> <span class="fn">setColorByTemp</span>(<span class="type">float</span> t) {
+  <span class="kw">if</span> (t &lt; <span class="num">10</span>) {
+    <span class="fn">setColor</span>(<span class="num">0</span>, <span class="num">0</span>, <span class="num">255</span>);    <span class="com">// ❄️ أزرق (بارد جداً)</span>
+  } <span class="kw">else if</span> (t &lt; <span class="num">20</span>) {
+    <span class="com">// تدرج من أزرق إلى أخضر</span>
+    <span class="type">int</span> val = <span class="fn">map</span>(t, <span class="num">10</span>, <span class="num">20</span>, <span class="num">0</span>, <span class="num">255</span>);
+    <span class="fn">setColor</span>(<span class="num">0</span>, val, <span class="num">255</span>-val);
+  } <span class="kw">else if</span> (t &lt; <span class="num">30</span>) {
+    <span class="com">// تدرج من أخضر إلى أحمر</span>
+    <span class="type">int</span> val = <span class="fn">map</span>(t, <span class="num">20</span>, <span class="num">30</span>, <span class="num">0</span>, <span class="num">255</span>);
+    <span class="fn">setColor</span>(val, <span class="num">255</span>-val, <span class="num">0</span>);
+  } <span class="kw">else</span> {
+    <span class="fn">setColor</span>(<span class="num">255</span>, <span class="num">0</span>, <span class="num">0</span>);    <span class="com">// 🔥 أحمر (حار جداً)</span>
+  }
+}</code></pre>
+            </div>
+        </div>
+        <div class="flex justify-center gap-2 flex-wrap">
+            <div class="rgb-led" style="background: #3b82f6; color: #3b82f6; width: 40px; height: 40px;"></div>
+            <div class="rgb-led" style="background: #06b6d4; color: #06b6d4; width: 40px; height: 40px;"></div>
+            <div class="rgb-led" style="background: #10b981; color: #10b981; width: 40px; height: 40px;"></div>
+            <div class="rgb-led" style="background: #84cc16; color: #84cc16; width: 40px; height: 40px;"></div>
+            <div class="rgb-led" style="background: #eab308; color: #eab308; width: 40px; height: 40px;"></div>
+            <div class="rgb-led" style="background: #f97316; color: #f97316; width: 40px; height: 40px;"></div>
+            <div class="rgb-led" style="background: #ef4444; color: #ef4444; width: 40px; height: 40px;"></div>
+        </div>
+    </div>
+
+    <!-- Slide 16: تطوير 2 - تنبيهات -->
+    <div class="slide flex-col items-center justify-center">
+        <h2 class="text-3xl font-black text-center mb-6 text-red-700"><i class="fas fa-bell ml-2"></i>🔔 تطوير 2: نظام تنبيهات</h2>
+        <div class="card p-6 max-w-4xl w-full bg-gradient-to-br from-red-50 to-rose-50 border border-red-200">
+            <p class="text-lg mb-4 text-slate-700">⚠️ تنبيهات عند درجات حرارة خطيرة:</p>
+            <div class="code-box text-sm">
+<pre><code><span class="com">// إضافة buzzer على Pin 8</span>
+<span class="com">#define BUZZER 8</span>
+
+<span class="kw">void</span> <span class="fn">checkAlerts</span>(<span class="type">float</span> t) {
+  <span class="kw">if</span> (t > <span class="num">40</span>) {
+    <span class="com">// 🔥 تنبيه حرارة عالية</span>
+    lcd.<span class="fn">clear</span>();
+    lcd.<span class="fn">setCursor</span>(<span class="num">0</span>,<span class="num">0</span>);
+    lcd.<span class="fn">print</span>(<span class="str">"WARNING! HOT"</span>);
+    lcd.<span class="fn">setCursor</span>(<span class="num">0</span>,<span class="num">1</span>);
+    lcd.<span class="fn">print</span>(<span class="str">"Temp: "</span>); lcd.<span class="fn">print</span>(t);
+    
+    <span class="fn">tone</span>(BUZZER, <span class="num">1000</span>, <span class="num">500</span>);
+    <span class="fn">delay</span>(<span class="num">3000</span>);
+    lcd.<span class="fn">clear</span>();
+  }
+  <span class="kw">else if</span> (t &lt; <span class="num">5</span>) {
+    <span class="com">// ❄️ تنبيه صقيع</span>
+    lcd.<span class="fn">setCursor</span>(<span class="num">0</span>,<span class="num">0</span>);
+    lcd.<span class="fn">print</span>(<span class="str">"FROST ALERT!"</span>);
+    <span class="fn">tone</span>(BUZZER, <span class="num">500</span>, <span class="num">500</span>);
+  }
+}</code></pre>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 17: تطوير 3 - Water Sensor -->
+    <div class="slide flex-col items-center justify-center">
+        <h2 class="text-3xl font-black text-center mb-6 text-blue-700"><i class="fas fa-tint ml-2"></i>💧 تطوير 3: إضافة حساس المطر</h2>
+        <div class="card p-6 max-w-4xl w-full bg-gradient-to-br from-blue-50 to-cyan-50 border border-blue-200">
+            <p class="text-lg mb-4 text-slate-700">🌧️ نضيف Water Sensor من المحاضرة 5:</p>
+            <div class="code-box text-sm">
+<pre><code><span class="com">#define WATER_PIN A0</span>
+
+<span class="kw">void</span> <span class="fn">loop</span>() {
+  <span class="type">float</span> t = dht.<span class="fn">readTemperature</span>();
+  <span class="type">float</span> h = dht.<span class="fn">readHumidity</span>();
+  <span class="type">int</span> water = <span class="fn">analogRead</span>(WATER_PIN);
+  
+  <span class="com">// العرض الكامل</span>
+  lcd.<span class="fn">setCursor</span>(<span class="num">0</span>,<span class="num">0</span>);
+  lcd.<span class="fn">print</span>(<span class="str">"T:"</span>); lcd.<span class="fn">print</span>(t); 
+  lcd.<span class="fn">print</span>(<span class="str">" H:"</span>); lcd.<span class="fn">print</span>(h);
+  
+  lcd.<span class="fn">setCursor</span>(<span class="num">0</span>,<span class="num">1</span>);
+  <span class="kw">if</span> (water > <span class="num">500</span>) {
+    lcd.<span class="fn">print</span>(<span class="str">"Rain 🌧️      "</span>);
+  } <span class="kw">else</span> {
+    lcd.<span class="fn">print</span>(<span class="str">"Dry  ☀️      "</span>);
+  }
+  
+  <span class="fn">delay</span>(<span class="num">2000</span>);
+}</code></pre>
+            </div>
+            <div class="lcd-screen lcd-backlight max-w-md mx-auto mt-4">
+                <div class="lcd-line">T:25.3 H:60.0</div>
+                <div class="lcd-line">Rain 🌧️      </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 18: تطوير 4 - سجل القراءات -->
+    <div class="slide flex-col items-center justify-center">
+        <h2 class="text-3xl font-black text-center mb-6 text-purple-700"><i class="fas fa-chart-line ml-2"></i>📊 تطوير 4: سجل القراءات</h2>
+        <div class="card p-6 max-w-4xl w-full bg-gradient-to-br from-purple-50 to-indigo-50 border border-purple-200">
+            <p class="text-lg mb-4 text-slate-700">💾 تخزين أعلى وأقل درجة حرارة:</p>
+            <div class="code-box text-sm">
+<pre><code><span class="type">float</span> maxTemp = -<span class="num">100</span>;
+<span class="type">float</span> minTemp = <span class="num">100</span>;
+
+<span class="kw">void</span> <span class="fn">updateRecords</span>(<span class="type">float</span> t) {
+  <span class="kw">if</span> (t > maxTemp) maxTemp = t;
+  <span class="kw">if</span> (t &lt; minTemp) minTemp = t;
+}
+
+<span class="kw">void</span> <span class="fn">showRecords</span>() {
+  lcd.<span class="fn">clear</span>();
+  lcd.<span class="fn">setCursor</span>(<span class="num">0</span>,<span class="num">0</span>);
+  lcd.<span class="fn">print</span>(<span class="str">"Max:"</span>); lcd.<span class="fn">print</span>(maxTemp);
+  lcd.<span class="fn">setCursor</span>(<span class="num">0</span>,<span class="num">1</span>);
+  lcd.<span class="fn">print</span>(<span class="str">"Min:"</span>); lcd.<span class="fn">print</span>(minTemp);
+  <span class="fn">delay</span>(<span class="num">3000</span>);
+  lcd.<span class="fn">clear</span>();
+}</code></pre>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 19: تحدي -->
+    <div class="slide flex-col items-center justify-center">
+        <h2 class="text-4xl font-black text-center mb-6 text-amber-600"><i class="fas fa-trophy ml-3"></i>🏆 تحدي المحاضرة</h2>
+        <div class="card p-6 max-w-3xl w-full text-center border-4 border-amber-300 bg-gradient-to-br from-amber-50 to-yellow-50">
+            <p class="text-2xl font-bold text-slate-800 mb-6">طور محطة الطقس الخاصة بك!</p>
+            <div class="space-y-3 text-right mb-6">
+                <div class="bg-white p-4 rounded-xl flex items-center shadow">
+                    <span class="bg-emerald-500 text-white w-10 h-10 rounded-full flex items-center justify-center font-bold ml-3">⭐</span>
+                    <span class="text-slate-700">أضف <b>حساس المطر</b> واعرض حالة الطقس (مشمس/ماطر)</span>
+                </div>
+                <div class="bg-white p-4 rounded-xl flex items-center shadow">
+                    <span class="bg-blue-500 text-white w-10 h-10 rounded-full flex items-center justify-center font-bold ml-3">⭐⭐</span>
+                    <span class="text-slate-700">احفظ <b>أعلى وأقل درجة حرارة</b> واعرضها</span>
+                </div>
+                <div class="bg-white p-4 rounded-xl flex items-center shadow">
+                    <span class="bg-red-500 text-white w-10 h-10 rounded-full flex items-center justify-center font-bold ml-3">⭐⭐⭐</span>
+                    <span class="text-slate-700">أضف <b>Buzzer</b> للتنبيه عند الحرارة العالية</span>
+                </div>
+                <div class="bg-white p-4 rounded-xl flex items-center shadow">
+                    <span class="bg-purple-500 text-white w-10 h-10 rounded-full flex items-center justify-center font-bold ml-3">🏆</span>
+                    <span class="text-slate-700">استخدم <b>ألوان متدرجة</b> بدل الألوان الثابتة</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 20: الاختبار -->
+    <div class="slide flex-col items-center justify-center">
+        <h2 class="text-3xl font-black text-center mb-6 text-cyan-800"><i class="fas fa-question-circle ml-2 text-emerald-600"></i>📝 اختبر نفسك</h2>
+        <div class="space-y-5 max-w-2xl w-full">
+            <div class="card p-5 quiz-block">
+                <p class="font-bold mb-3">1. ما وظيفة الدالة isnan(t)؟</p>
+                <div class="space-y-2">
+                    <button onclick="checkAnswer(this, false, 1)" class="quiz-btn w-full p-3 text-right border-2 border-slate-200 rounded-xl text-sm">أ) تحول الرقم إلى نص</button>
+                    <button onclick="checkAnswer(this, true, 1)" class="quiz-btn w-full p-3 text-right border-2 border-slate-200 rounded-xl text-sm">ب) تتحقق إذا كانت القيمة غير صحيحة (Not a Number)</button>
+                    <button onclick="checkAnswer(this, false, 1)" class="quiz-btn w-full p-3 text-right border-2 border-slate-200 rounded-xl text-sm">ج) تقيس درجة الحرارة</button>
+                </div>
+                <div id="fb1" class="hidden mt-3 p-2 rounded text-center font-bold text-sm"></div>
+            </div>
+            <div class="card p-5 quiz-block">
+                <p class="font-bold mb-3">2. لماذا نستخدم analogWrite مع RGB LED؟</p>
+                <div class="space-y-2">
+                    <button onclick="checkAnswer(this, false, 2)" class="quiz-btn w-full p-3 text-right border-2 border-slate-200 rounded-xl text-sm">أ) لأنها أسرع من digitalWrite</button>
+                    <button onclick="checkAnswer(this, true, 2)" class="quiz-btn w-full p-3 text-right border-2 border-slate-200 rounded-xl text-sm">ب) للتحكم في شدة اللون (0-255) وليس فقط تشغيل/إطفاء</button>
+                    <button onclick="checkAnswer(this, false, 2)" class="quiz-btn w-full p-3 text-right border-2 border-slate-200 rounded-xl text-sm">ج) لأنها توفر الطاقة</button>
+                </div>
+                <div id="fb2" class="hidden mt-3 p-2 rounded text-center font-bold text-sm"></div>
+            </div>
+            <div class="card p-5 quiz-block">
+                <p class="font-bold mb-3">3. ماذا يحدث إذا كانت الحرارة 28°C في الكود الأساسي؟</p>
+                <div class="space-y-2">
+                    <button onclick="checkAnswer(this, false, 3)" class="quiz-btn w-full p-3 text-right border-2 border-slate-200 rounded-xl text-sm">أ) يضيء الـ LED باللون الأزرق</button>
+                    <button onclick="checkAnswer(this, false, 3)" class="quiz-btn w-full p-3 text-right border-2 border-slate-200 rounded-xl text-sm">ب) يضيء الـ LED باللون الأخضر</button>
+                    <button onclick="checkAnswer(this, true, 3)" class="quiz-btn w-full p-3 text-right border-2 border-slate-200 rounded-xl text-sm">ج) يضيء الـ LED باللون البرتقالي (دافئ)</button>
+                </div>
+                <div id="fb3" class="hidden mt-3 p-2 rounded text-center font-bold text-sm"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 21: مراجعة سريعة -->
+    <div class="slide flex-col items-center justify-center">
+        <h2 class="text-3xl font-black text-center mb-6 text-cyan-800"><i class="fas fa-clipboard-list ml-2"></i>📋 مراجعة سريعة على محتوى المحاضرة</h2>
+        <div class="grid md:grid-cols-2 gap-4 max-w-4xl w-full">
+            <div class="card p-5 border-r-8 border-amber-500">
+                <h3 class="font-bold text-amber-800 mb-3">📚 ماذا تعلمنا؟</h3>
+                <ul class="space-y-2 text-sm text-slate-700">
+                    <li>✅ دمج 3 مكتبات في مشروع واحد</li>
+                    <li>✅ استخدام isnan() للتحقق من البيانات</li>
+                    <li>✅ منطق if-else متعدد</li>
+                    <li>✅ مؤشرات بصرية ذكية بالألوان</li>
+                    <li>✅ بناء أول نظام متكامل</li>
+                </ul>
+            </div>
+            <div class="card p-5 border-r-8 border-emerald-500">
+                <h3 class="font-bold text-emerald-800 mb-3">🔧 المكونات المستخدمة</h3>
+                <div class="space-y-2 text-sm">
+                    <div class="flex items-center"><span class="text-xl ml-2">🌡️</span><span>DHT11 - الحرارة والرطوبة</span></div>
+                    <div class="flex items-center"><span class="text-xl ml-2">📺</span><span>LCD I2C - العرض</span></div>
+                    <div class="flex items-center"><span class="text-xl ml-2">💡</span><span>RGB LED - المؤشر</span></div>
+                </div>
+            </div>
+            <div class="card p-5 border-r-8 border-blue-500">
+                <h3 class="font-bold text-blue-800 mb-3">💻 الدوال الرئيسية</h3>
+                <ul class="space-y-1 text-sm code-font">
+                    <li><span class="text-blue-700">dht.readTemperature()</span></li>
+                    <li><span class="text-blue-700">dht.readHumidity()</span></li>
+                    <li><span class="text-blue-700">lcd.setCursor()</span></li>
+                    <li><span class="text-blue-700">lcd.print()</span></li>
+                    <li><span class="text-blue-700">analogWrite()</span></li>
+                </ul>
+            </div>
+            <div class="card p-5 border-r-8 border-purple-500">
+                <h3 class="font-bold text-purple-800 mb-3">🎯 الإنجاز</h3>
+                <div class="bg-purple-100 p-4 rounded-lg text-center">
+                    <p class="text-3xl mb-2">⭐</p>
+                    <p class="font-bold text-purple-900">أول مشروع نجمي</p>
+                    <p class="text-xs text-purple-700 mt-1">في المستوى الثاني</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 22: الخاتمة -->
+    <div class="slide weather-bg items-center justify-center text-white text-center">
+        <div class="max-w-3xl">
+            <div class="mb-6 text-8xl floating">🌟</div>
+            <h2 class="text-4xl font-black mb-6">مبروك! أنهيت المشروع النجمي الأول</h2>
+            <div class="card p-6 bg-white/10 backdrop-blur-md border border-white/20 mb-6">
+                <h3 class="text-2xl font-bold mb-4 text-cyan-200">✨ إنجازاتك اليوم</h3>
+                <div class="grid grid-cols-3 gap-3">
+                    <div class="bg-white/10 p-3 rounded-lg"><div class="text-2xl">🌡️</div><p class="text-sm">حساس الطقس</p></div>
+                    <div class="bg-white/10 p-3 rounded-lg"><div class="text-2xl">📺</div><p class="text-sm">شاشة العرض</p></div>
+                    <div class="bg-white/10 p-3 rounded-lg"><div class="text-2xl">💡</div><p class="text-sm">مؤشر الألوان</p></div>
+                </div>
+            </div>
+            <p class="text-xl mb-6 text-cyan-100">
+                🎯 بنيت أول <b>نظام متكامل</b> في المستوى الثاني!
+            </p>
+            <div class="bg-amber-500/30 p-4 rounded-xl mb-6 border border-amber-300">
+                <p class="text-lg text-amber-100 font-bold">🚀 المحاضرة القادمة: L298N Motor Driver + DC Motor</p>
+                <p class="text-sm text-amber-200 mt-2">هنبدأ نعلم على التحكم في المحركات!</p>
+            </div>
+            <button onclick="location.reload()" class="nav-btn bg-cyan-500 px-8 py-4 text-xl shadow-lg hover:opacity-90">
+                <i class="fas fa-redo ml-2"></i> إعادة العرض
+            </button>
+        </div>
+    </div>
+
+    <!-- Navigation -->
+    <div class="fixed bottom-6 left-0 right-0 flex justify-center gap-4 z-50 px-4">
+        <button onclick="prevSlide()" id="prevBtn" class="nav-btn disabled:opacity-50"><i class="fas fa-arrow-right ml-2"></i> السابق</button>
+        <span id="slideIndicator" class="bg-white text-slate-800 px-5 py-3 rounded-full font-bold shadow-lg self-center">1 / 22</span>
+        <button onclick="nextSlide()" id="nextBtn" class="nav-btn bg-gradient-to-r from-cyan-600 to-amber-500">التالي <i class="fas fa-arrow-left mr-2"></i></button>
+    </div>
+
+    <script>
+        let current = 0;
+        const slides = document.querySelectorAll('.slide');
+        const total = slides.length;
+        const bar = document.getElementById('progressBar');
+        const ind = document.getElementById('slideIndicator');
+        const prev = document.getElementById('prevBtn');
+        const next = document.getElementById('nextBtn');
+
+        function render() {
+            slides.forEach((s, i) => s.classList.toggle('active', i === current));
+            bar.style.width = ((current + 1) / total * 100) + '%';
+            ind.textContent = `${current + 1} / ${total}`;
+            prev.disabled = current === 0;
+            next.disabled = current === total - 1;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function nextSlide() { if (current < total - 1) { current++; render(); } }
+        function prevSlide() { if (current > 0) { current--; render(); } }
+
+        document.addEventListener('keydown', e => {
+            if (e.key === 'ArrowLeft') nextSlide();
+            else if (e.key === 'ArrowRight') prevSlide();
+        });
+
+        function updateStation() {
+            const temp = parseInt(document.getElementById('tempSlider').value);
+            const hum = parseInt(document.getElementById('humSlider').value);
+            
+            document.getElementById('tempValue').textContent = temp + '°C';
+            document.getElementById('humValue').textContent = hum + '%';
+            
+            // Update LCD
+            document.getElementById('lcd1').textContent = `Temp: ${temp.toFixed(1)} C  `.substring(0, 16);
+            document.getElementById('lcd2').textContent = `Hum:  ${hum.toFixed(1)} %  `.substring(0, 16);
+            
+            // Update Thermometer
+            const thermoHeight = (temp / 50) * 100;
+            document.getElementById('thermoFill').style.height = thermoHeight + '%';
+            
+            // Update RGB LED based on temp
+            const led = document.getElementById('rgbLed');
+            const status = document.getElementById('statusText');
+            let color, text, bgColor;
+            
+            if (temp < 15) {
+                color = '#3b82f6'; text = '❄️ بارد'; bgColor = '#dbeafe';
+                createSnow();
+            } else if (temp < 25) {
+                color = '#10b981'; text = '🌿 معتدل'; bgColor = '#d1fae5';
+                clearScene();
+            } else if (temp < 35) {
+                color = '#f97316'; text = '🌤 دافئ'; bgColor = '#fed7aa';
+                clearScene();
+            } else {
+                color = '#ef4444'; text = '🔥 حار'; bgColor = '#fee2e2';
+                clearScene();
+            }
+            
+            led.style.background = color;
+            led.style.color = color;
+            status.textContent = text;
+            status.style.color = color;
+        }
+        
+        function createSnow() {
+            const scene = document.getElementById('weatherScene');
+            scene.innerHTML = '';
+            for (let i = 0; i < 15; i++) {
+                const flake = document.createElement('div');
+                flake.className = 'snowflake';
+                flake.textContent = '❄';
+                flake.style.left = Math.random() * 100 + '%';
+                flake.style.fontSize = (Math.random() * 15 + 10) + 'px';
+                flake.style.animationDuration = (Math.random() * 3 + 2) + 's';
+                flake.style.animationDelay = Math.random() * 3 + 's';
+                scene.appendChild(flake);
+            }
+        }
+        
+        function clearScene() {
+            document.getElementById('weatherScene').innerHTML = '';
+        }
+
+        function checkAnswer(btn, isCorrect, qNum) {
+            const block = btn.closest('.quiz-block');
+            block.querySelectorAll('.quiz-btn').forEach(b => b.disabled = true);
+            const fb = document.getElementById(`fb${qNum}`);
+            fb.classList.remove('hidden');
+            if (isCorrect) {
+                btn.classList.add('correct');
+                fb.textContent = '✅ إجابة صحيحة! ممتاز';
+                fb.className = 'mt-3 p-2 rounded text-center font-bold text-sm bg-green-100 text-green-800 border border-green-300';
+            } else {
+                btn.classList.add('wrong');
+                fb.textContent = '❌ خطأ، الإجابة الصحيحة مظللة';
+                fb.className = 'mt-3 p-2 rounded text-center font-bold text-sm bg-red-100 text-red-800 border border-red-300';
+                block.querySelectorAll('.quiz-btn').forEach(b => {
+                    if (b.getAttribute('onclick').includes('true')) setTimeout(() => b.classList.add('correct'), 300);
+                });
+            }
+        }
+
+        render();
+    </script>
+</body>
+</html>
